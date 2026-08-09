@@ -1,0 +1,152 @@
+// Fresh Noodle delivery tracking — data model
+// See AGENTS.md for the stack rationale and matching-algorithm writeup.
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  SHIPPER
+  OWNER
+}
+
+enum DeliveryStatus {
+  MATCHED
+  PENDING_REVIEW
+}
+
+enum PaymentMethod {
+  CASH
+  TRANSFER
+  OTHER
+}
+
+model User {
+  id           String   @id @default(uuid())
+  email        String   @unique
+  passwordHash String
+  name         String
+  role         Role
+  createdAt    DateTime @default(now())
+
+  deliveries Delivery[] @relation("ShipperDeliveries")
+  resolvedReviews Delivery[] @relation("ReviewResolver")
+}
+
+model Customer {
+  id        String   @id @default(uuid())
+  name      String
+  phone     String?
+  notes     String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  locations  Location[]
+  deliveries Delivery[]
+  schedules  Schedule[]
+}
+
+model Location {
+  id        String   @id @default(uuid())
+  customerId String
+  customer  Customer @relation(fields: [customerId], references: [id])
+
+  name      String? // e.g. "Downtown Market", optional friendly label
+  address   String?
+  latitude  Float
+  longitude Float
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  deliveries Delivery[]
+  schedules  Schedule[]
+
+  @@index([customerId])
+}
+
+model Delivery {
+  id String @id @default(uuid())
+
+  shipperId String
+  shipper   User   @relation("ShipperDeliveries", fields: [shipperId], references: [id])
+
+  // Nullable until the delivery is matched or resolved out of the review queue.
+  customerId String?
+  customer   Customer? @relation(fields: [customerId], references: [id])
+  locationId String?
+  location   Location? @relation(fields: [locationId], references: [id])
+
+  status DeliveryStatus @default(PENDING_REVIEW)
+
+  photoUrl         String
+  capturedLatitude  Float
+  capturedLongitude Float
+  capturedAt        DateTime // device timestamp at capture time
+
+  weightKg Float
+
+  // Optional free-text hints the shipper can enter to aid matching (store name / address guess).
+  nameHint    String?
+  addressHint String?
+
+  // Snapshot of the candidate matches considered at capture time, for the review queue UI.
+  // Shape: Array<{ customerId, customerName, locationId, locationName, distanceMeters, nameScore }>
+  matchCandidates Json?
+
+  resolvedById String?
+  resolvedBy   User?     @relation("ReviewResolver", fields: [resolvedById], references: [id])
+  resolvedAt   DateTime?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  payments Payment[]
+
+  @@index([shipperId])
+  @@index([customerId])
+  @@index([locationId])
+  @@index([status])
+}
+
+model Payment {
+  id String @id @default(uuid())
+
+  deliveryId String
+  delivery   Delivery @relation(fields: [deliveryId], references: [id])
+
+  amount      Float
+  method      PaymentMethod @default(CASH)
+  collectedAt DateTime      @default(now())
+
+  createdAt DateTime @default(now())
+
+  @@index([deliveryId])
+}
+
+model Schedule {
+  id String @id @default(uuid())
+
+  customerId String
+  customer   Customer @relation(fields: [customerId], references: [id])
+  locationId String?
+  location   Location? @relation(fields: [locationId], references: [id])
+
+  // Simple recurring cadence: every N days. e.g. 7 = weekly, 14 = biweekly.
+  frequencyDays Int
+  notes         String?
+
+  lastDeliveredAt      DateTime?
+  nextExpectedAt        DateTime?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([customerId])
+  @@index([locationId])
+}

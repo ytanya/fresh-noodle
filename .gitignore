@@ -1,0 +1,22 @@
+# Backend (Node/TypeScript)
+backend/node_modules/
+backend/dist/
+backend/uploads/*
+!backend/uploads/.gitkeep
+backend/.env
+backend/*.log
+npm-debug.log*
+
+# iOS / Xcode
+ios/*.xcodeproj/
+ios/*.xcworkspace/
+ios/DerivedData/
+ios/build/
+ios/.build/
+**/*.xcuserstate
+**/xcuserdata/
+**/.DS_Store
+
+# Editors
+.vscode/
+.idea/

@@ -1,0 +1,56 @@
+name: FreshNoodle
+options:
+  bundleIdPrefix: com.freshnoodle
+  deploymentTarget:
+    iOS: "17.0"
+  createIntermediateGroups: true
+
+settings:
+  base:
+    SWIFT_VERSION: 5.0
+    DEVELOPMENT_TEAM: ""
+    CODE_SIGN_STYLE: Automatic
+
+targets:
+  FreshNoodle:
+    type: application
+    platform: iOS
+    sources:
+      - path: FreshNoodle
+    info:
+      path: FreshNoodle/Resources/Info.plist
+      properties:
+        UILaunchScreen: {}
+        NSCameraUsageDescription: "Fresh Noodle needs camera access so shippers can photograph each delivery drop-off."
+        NSLocationWhenInUseUsageDescription: "Fresh Noodle captures your GPS location automatically when you photograph a delivery, so it can match the drop-off to the right store."
+        UISupportedInterfaceOrientations:
+          - UIInterfaceOrientationPortrait
+        ITSAppUsesNonExemptEncryption: false
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.freshnoodle.app
+        TARGETED_DEVICE_FAMILY: "1"
+    dependencies: []
+
+  FreshNoodleTests:
+    type: bundle.unit-test
+    platform: iOS
+    sources:
+      - path: FreshNoodleTests
+    dependencies:
+      - target: FreshNoodle
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.freshnoodle.tests
+
+schemes:
+  FreshNoodle:
+    build:
+      targets:
+        FreshNoodle: all
+        FreshNoodleTests: [test]
+    test:
+      targets:
+        - FreshNoodleTests
+    run:
+      config: Debug

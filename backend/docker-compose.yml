@@ -1,0 +1,15 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: freshnoodle
+      POSTGRES_PASSWORD: freshnoodle
+      POSTGRES_DB: freshnoodle
+    ports:
+      - "5432:5432"
+    volumes:
+      - fresh-noodle-postgres:/var/lib/postgresql/data
+
+volumes:
+  fresh-noodle-postgres:

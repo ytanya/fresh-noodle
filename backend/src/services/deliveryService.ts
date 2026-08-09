@@ -5,6 +5,7 @@ import { decideMatch } from "./matching";
 export class ValidationError extends Error {}
 export class NotFoundError extends Error {}
 export class ConflictError extends Error {}
+export class AuthorizationError extends Error {}
 
 export interface ResolveWithExistingInput {
   deliveryId: string;
@@ -102,11 +103,12 @@ export class DeliveryService {
     return resolved;
   }
 
-  async recordPayment(deliveryId: string, amount: number, method: PaymentMethod): Promise<Payment> {
+  async recordPayment(deliveryId: string, amount: number, method: PaymentMethod, requestingShipperId: string): Promise<Payment> {
     if (amount <= 0) throw new ValidationError("amount must be greater than zero");
 
     const delivery = await this.repo.getDelivery(deliveryId);
     if (!delivery) throw new NotFoundError("delivery not found");
+    if (delivery.shipperId !== requestingShipperId) throw new AuthorizationError("not your delivery");
 
     return this.repo.createPayment({ deliveryId, amount, method });
   }

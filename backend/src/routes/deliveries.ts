@@ -6,7 +6,7 @@ import { z } from "zod";
 import { prisma } from "../lib/prisma";
 import { authenticate, requireRole } from "../middleware/auth";
 import { PrismaRepository } from "../repositories/prismaRepository";
-import { DeliveryService, ConflictError, NotFoundError, ValidationError } from "../services/deliveryService";
+import { DeliveryService, ConflictError, NotFoundError, ValidationError, AuthorizationError } from "../services/deliveryService";
 
 const router = Router();
 const repo = new PrismaRepository(prisma);
@@ -36,6 +36,8 @@ function handleServiceError(err: unknown, res: import("express").Response): void
     res.status(404).json({ error: err.message });
   } else if (err instanceof ConflictError) {
     res.status(409).json({ error: err.message });
+  } else if (err instanceof AuthorizationError) {
+    res.status(403).json({ error: err.message });
   } else {
     throw err;
   }
@@ -127,7 +129,12 @@ router.post("/:id/payment", authenticate, requireRole("SHIPPER"), async (req, re
     return;
   }
   try {
-    const payment = await deliveryService.recordPayment((req.params.id as string), parsed.data.amount, parsed.data.method);
+    const payment = await deliveryService.recordPayment(
+      (req.params.id as string),
+      parsed.data.amount,
+      parsed.data.method,
+      req.user!.id
+    );
     res.status(201).json(payment);
   } catch (err) {
     handleServiceError(err, res);

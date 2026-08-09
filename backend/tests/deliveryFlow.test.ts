@@ -1,5 +1,6 @@
 import { InMemoryRepository } from "../src/repositories/inMemoryRepository";
 import {
+  AuthorizationError,
   ConflictError,
   DeliveryService,
   NotFoundError,
@@ -200,7 +201,7 @@ describe("DeliveryService core delivery flow", () => {
     );
     const delivery = await service.captureDelivery(baseCaptureInput());
 
-    const payment = await service.recordPayment(delivery.id, 150000, "CASH");
+    const payment = await service.recordPayment(delivery.id, 150000, "CASH", SHIPPER_ID);
 
     expect(payment.deliveryId).toBe(delivery.id);
     expect(payment.amount).toBe(150000);
@@ -209,7 +210,14 @@ describe("DeliveryService core delivery flow", () => {
 
   it("rejects a non-positive payment amount", async () => {
     const delivery = await service.captureDelivery(baseCaptureInput());
-    await expect(service.recordPayment(delivery.id, 0, "CASH")).rejects.toBeInstanceOf(ValidationError);
+    await expect(service.recordPayment(delivery.id, 0, "CASH", SHIPPER_ID)).rejects.toBeInstanceOf(ValidationError);
+  });
+
+  it("rejects recording a payment against another shipper's delivery", async () => {
+    const delivery = await service.captureDelivery(baseCaptureInput());
+    await expect(
+      service.recordPayment(delivery.id, 150000, "CASH", "shipper-2")
+    ).rejects.toBeInstanceOf(AuthorizationError);
   });
 
   it("supports a shipper making multiple deliveries in one day to different stores and customers", async () => {
